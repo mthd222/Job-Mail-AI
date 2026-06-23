@@ -1,0 +1,15 @@
+# Environment variables - NEVER commit this
+.env
+.env.local
+.env.production
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+
+# Misc
+.DS_Store
+*.log
