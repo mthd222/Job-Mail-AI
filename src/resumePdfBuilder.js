@@ -162,20 +162,17 @@ export function buildResumePDF(data) {
 
   // ── Right column ───────────────────────────────────────────────────
   let ry = BODY_TOP
+  const BOTTOM = PH - 12
 
   function checkPageBreak(needed = 20) {
-    if (ry + needed > PH - 15) {
+    if (ry + needed > BOTTOM) {
       doc.addPage()
       ry = 18
-      // redraw left sidebar column line on new page
-      doc.setDrawColor(...C.rule)
-      doc.setLineWidth(0.3)
-      doc.line(ML + LBAR + 3, 14, ML + LBAR + 3, PH - 14)
     }
   }
 
   function rightSection(title) {
-    checkPageBreak(14)
+    checkPageBreak(13)
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(8)
     doc.setTextColor(...C.accent)
@@ -184,14 +181,15 @@ export function buildResumePDF(data) {
     doc.setDrawColor(...C.accent)
     doc.setLineWidth(0.4)
     doc.line(RC_X, ry, RC_X + RC_W, ry)
-    ry += 5
+    ry += 4
   }
 
   // ── Experience ─────────────────────────────────────────────────────
   if (data.experience?.length) {
     rightSection('Professional Experience')
     data.experience.forEach(exp => {
-      checkPageBreak(18)
+      const headHeight = 4.5 + (exp.company || exp.location ? 5 : 0)
+      checkPageBreak(headHeight + 4) // at least room for the header + one bullet line
 
       // Role title + dates on same line
       doc.setFont('helvetica', 'bold')
@@ -218,18 +216,18 @@ export function buildResumePDF(data) {
         ry += 5
       }
 
-      // Bullets
+      // Bullets — each measured before drawing so a multi-line bullet
+      // never gets cut off by the page boundary instead of wrapping page
       ;(exp.bullets || []).forEach(b => {
-        checkPageBreak(8)
-        const bulletText = '•  ' + b
-        const lines = doc.splitTextToSize(bulletText, RC_W - 3)
+        const lines = doc.splitTextToSize('•  ' + b, RC_W - 3)
+        checkPageBreak(lines.length * 4.5)
         doc.setFont('helvetica', 'normal')
         doc.setFontSize(8.5)
         doc.setTextColor(...C.dark)
         doc.text(lines, RC_X + 2, ry)
         ry += lines.length * 4.5
       })
-      ry += 5
+      ry += 4
     })
   }
 
@@ -237,7 +235,10 @@ export function buildResumePDF(data) {
   if (data.education?.length) {
     rightSection('Education')
     data.education.forEach(edu => {
-      checkPageBreak(14)
+      const detailLines = edu.details ? doc.splitTextToSize(edu.details, RC_W) : []
+      const blockHeight = 4.5 + (edu.institution || edu.location ? 4.5 : 0) + (detailLines.length * 4 + (detailLines.length ? 2 : 0))
+      checkPageBreak(blockHeight)
+
       doc.setFont('helvetica', 'bold')
       doc.setFontSize(10)
       doc.setTextColor(...C.dark)
@@ -258,15 +259,14 @@ export function buildResumePDF(data) {
         doc.text(instLine, RC_X, ry)
         ry += 4.5
       }
-      if (edu.details) {
+      if (detailLines.length) {
         doc.setFont('helvetica', 'normal')
         doc.setFontSize(8)
         doc.setTextColor(...C.mid)
-        const dLines = doc.splitTextToSize(edu.details, RC_W)
-        doc.text(dLines, RC_X, ry)
-        ry += dLines.length * 4 + 2
+        doc.text(detailLines, RC_X, ry)
+        ry += detailLines.length * 4 + 2
       }
-      ry += 4
+      ry += 3
     })
   }
 
@@ -274,7 +274,10 @@ export function buildResumePDF(data) {
   if (data.projects?.length) {
     rightSection('Projects')
     data.projects.forEach(p => {
-      checkPageBreak(12)
+      const descLines = p.description ? doc.splitTextToSize(p.description, RC_W) : []
+      const blockHeight = 4.5 + (p.technologies ? 4 : 0) + (descLines.length ? descLines.length * 4.5 + 4 : 0)
+      checkPageBreak(blockHeight)
+
       doc.setFont('helvetica', 'bold')
       doc.setFontSize(9)
       doc.setTextColor(...C.dark)
@@ -288,27 +291,26 @@ export function buildResumePDF(data) {
         doc.text(p.technologies, RC_X, ry)
         ry += 4
       }
-      if (p.description) {
+      if (descLines.length) {
         doc.setFont('helvetica', 'normal')
         doc.setFontSize(8.5)
         doc.setTextColor(...C.mid)
-        const dLines = doc.splitTextToSize(p.description, RC_W)
-        doc.text(dLines, RC_X, ry)
-        ry += dLines.length * 4.5 + 4
+        doc.text(descLines, RC_X, ry)
+        ry += descLines.length * 4.5 + 4
       }
     })
   }
 
-  // ── Vertical divider between sidebar and main ─────────────────────
+  // ── Vertical divider between sidebar and main ───────────────────────
+  // Only page 1 has sidebar content (skills/certs aren't paginated), so
+  // continuation pages get no divider — otherwise it's a stray line down
+  // an otherwise empty page.
+  doc.setPage(1)
+  doc.setDrawColor(...C.rule)
+  doc.setLineWidth(0.3)
+  const divX = ML + LBAR + 3
+  doc.line(divX, BODY_TOP - 2, divX, PH - 14)
   const totalPages = doc.getNumberOfPages()
-  for (let p = 1; p <= totalPages; p++) {
-    doc.setPage(p)
-    doc.setDrawColor(...C.rule)
-    doc.setLineWidth(0.3)
-    const divX = ML + LBAR + 3
-    const startY = p === 1 ? BODY_TOP - 2 : 14
-    doc.line(divX, startY, divX, PH - 14)
-  }
 
   // ── Footer ─────────────────────────────────────────────────────────
   for (let p = 1; p <= totalPages; p++) {

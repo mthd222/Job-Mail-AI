@@ -3,6 +3,7 @@ import { extractTextFromPDF } from './pdfParser'
 import { generateAll, isApiKeyConfigured, extractEmailsFromText, guessNameFromEmail } from './groqService'
 import { downloadResumePDF, getResumePDFDataUri } from './resumePdfBuilder'
 import { getApplications, addApplication, updateApplication, deleteApplication } from './tracker'
+import { getSavedResume, saveResume, clearSavedResume } from './resumeStore'
 import ApplicationTracker from './ApplicationTracker'
 import './App.css'
 
@@ -62,7 +63,7 @@ function ATSAfterBadge({ before, after }) {
 
 // ── Main ────────────────────────────────────────────────────────────
 export default function App() {
-  const [resume, setResume]         = useState(null)   // {name, text}
+  const [resume, setResume]         = useState(getSavedResume)   // {name, text}
   const [jobDesc, setJobDesc]       = useState('')
   const [emailResult, setEmailResult] = useState(null)
   const [resumeData, setResumeData] = useState(null)
@@ -98,6 +99,7 @@ export default function App() {
       const text = await extractTextFromPDF(file)
       if (!text || text.length < 50) throw new Error('Could not extract text. Make sure it is not a scanned image PDF.')
       setResume({ name: file.name, text })
+      saveResume({ name: file.name, text })
     } catch (e) { setError('PDF Error: ' + e.message) }
     finally { setPdfParsing(false) }
   }, [])
@@ -271,7 +273,7 @@ export default function App() {
                         <div className="resume-chars">{resume.text.length.toLocaleString()} chars extracted</div>
                       </div>
                     </div>
-                    <button className="btn-ghost" onClick={() => { setResume(null); setEmailResult(null); setResumeData(null); setPdfUri(null) }}>
+                    <button className="btn-ghost" onClick={() => { setResume(null); clearSavedResume(); setEmailResult(null); setResumeData(null); setPdfUri(null) }}>
                       <Icons.Refresh /> Replace
                     </button>
                   </div>}

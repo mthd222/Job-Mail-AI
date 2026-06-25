@@ -144,7 +144,7 @@ HR WRITING MODE — produce a formal, direct application email:
 - Paragraph 1 (2-3 sentences): State the exact role, where you found it, and one sharp hook — a concrete achievement or skill match, not a generic opener. Never start with "I am writing to express my interest."
 - Paragraph 2 (3-4 sentences): Three specific, quantified accomplishments or experiences from the resume that directly map to the job's key responsibilities. Use active verbs.
 - Paragraph 3 (2 sentences): Why this company / role specifically — reference something from the job post itself (e.g. the tech stack, the mission, the team structure).
-- Closing paragraph (2 sentences): Clear CTA — request for an interview or call, with availability signal. Professional sign-off.
+- Closing paragraph (2-3 sentences): Mention that a tailored resume is attached for their review, then a clear CTA — request for an interview or call, with availability signal. Professional sign-off.
 - Signature block: Full name, phone, email, LinkedIn (if in resume) — each on its own line.
 
 EMAIL BODY FORMATTING — emailBody is ONE JSON string, but it must contain literal "\n\n" (a blank line) between the salutation, every paragraph, and the sign-off, and a literal single "\n" between each signature line. Never output the email as one continuous block of text. It must look exactly like this when rendered:
@@ -208,6 +208,13 @@ RESTRUCTURING RULES:
 - Keep all facts truthful — only reframe/reorder/reword, never invent
 - Summary/Objective: write a 3-sentence targeted summary for this specific role
 - Skills section: reorganize to lead with skills mentioned in the job description
+
+TONE & CONTENT RULES — this must read like a resume a hiring manager respects, not a cover letter:
+- Never use first-person pronouns ("I", "my", "me") anywhere in the resume — resume voice is implied subject, e.g. "Executed threat modeling..." not "I executed threat modeling..."
+- Banned filler/cliché phrases: "highly motivated", "detail-oriented", "proven ability", "I am confident", "I am excited", "dynamic environment", "passionate about", "seeking a role to apply my skills", "team player", "quick learner"
+- Summary must be fact-based only: specialization + years/level of experience + 1-2 concrete differentiators (a tool, certification, or measurable result). No aspirational or seeking-a-role language.
+- Cut soft-skill bullets that aren't backed by a concrete example elsewhere in the resume (e.g. generic "Time Management", "Attention to Detail" with no supporting evidence) — every line must convey a specific skill, tool, or quantified result, not a vague trait
+- Remove redundant or filler information that doesn't help an ATS or a human reviewer decide on this specific role
 
 ATS SCORING — after rewriting, honestly self-score the REWRITTEN resume (not the original) against the job description the same way an ATS keyword scanner would: atsScoreAfter (0-100 integer), the percentage of the job's required skills/keywords now present in your rewritten resume. Be honest, not flattering — do not just default to a high number.
 
