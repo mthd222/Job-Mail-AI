@@ -3,7 +3,7 @@ import { extractTextFromPDF } from './pdfParser'
 import { generateAll, isApiKeyConfigured, extractEmailsFromText, guessNameFromEmail } from './groqService'
 import { downloadResumePDF, getResumePDFDataUri } from './resumePdfBuilder'
 import { getApplications, addApplication, updateApplication, deleteApplication } from './tracker'
-import { getSavedResume, saveResume, clearSavedResume } from './resumeStore'
+import { getSavedResume, saveResume, clearSavedResume, getSavedLinkedin, saveLinkedin } from './resumeStore'
 import ApplicationTracker from './ApplicationTracker'
 import './App.css'
 
@@ -64,6 +64,7 @@ function ATSAfterBadge({ before, after }) {
 // ── Main ────────────────────────────────────────────────────────────
 export default function App() {
   const [resume, setResume]         = useState(getSavedResume)   // {name, text}
+  const [linkedin, setLinkedin]     = useState(getSavedLinkedin)
   const [jobDesc, setJobDesc]       = useState('')
   const [emailResult, setEmailResult] = useState(null)
   const [resumeData, setResumeData] = useState(null)
@@ -129,6 +130,15 @@ export default function App() {
       })
       clearInterval(stepTimer)
       setLoadStep(STEPS.length - 1)
+
+      // Override linkedin with user's stored profile URL in both resume and email
+      if (linkedin) {
+        rr.linkedin = linkedin
+        er.emailBody = er.emailBody.replace(
+          /(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[^\s\n,)]+/gi,
+          linkedin
+        )
+      }
 
       // Build PDF preview
       const uri = getResumePDFDataUri(rr)
@@ -215,7 +225,7 @@ export default function App() {
             <div className="logo-icon"><Icons.Shield /></div>
             <div>
               <div className="logo-title">JobMailAI</div>
-              <div className="logo-sub">Resume + Email Generator · Groq llama-3.3-70b</div>
+              <div className="logo-sub">Resume + Email Generator · Groq gpt-oss-120b</div>
             </div>
           </div>
           <div className="header-right">
@@ -277,6 +287,18 @@ export default function App() {
                       <Icons.Refresh /> Replace
                     </button>
                   </div>}
+
+              {/* LinkedIn profile URL — stored once, injected into every generated resume */}
+              <div className="li-profile-row">
+                <Icons.Linkedin />
+                <input
+                  className="li-profile-input"
+                  type="url"
+                  placeholder="Your LinkedIn URL  (e.g. https://linkedin.com/in/yourname)"
+                  value={linkedin}
+                  onChange={e => { setLinkedin(e.target.value); saveLinkedin(e.target.value) }}
+                />
+              </div>
             </section>
 
             {/* Step 2 — Job Description */}

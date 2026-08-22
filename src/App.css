@@ -278,6 +278,21 @@
   padding: 16px; border: 1px solid var(--border);
 }
 
+/* ── LinkedIn profile URL field ─────────────────── */
+.li-profile-row {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 10px; padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.li-profile-row svg { color: #0a66c2; flex-shrink: 0; }
+.li-profile-input {
+  flex: 1; background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 6px; padding: 6px 10px; font-size: 12px;
+  color: var(--text); outline: none; min-width: 0;
+}
+.li-profile-input:focus { border-color: var(--accent); }
+.li-profile-input::placeholder { color: var(--text-muted); }
+
 /* ── LinkedIn outreach note ──────────────────────── */
 .li-section { margin-top: 18px; border-top: 1px solid var(--border); padding-top: 14px; }
 .li-top { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }

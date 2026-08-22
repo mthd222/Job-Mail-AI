@@ -1,4 +1,4 @@
-const GROQ_MODEL = 'llama-3.3-70b-versatile'
+const GROQ_MODEL = 'openai/gpt-oss-120b'
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions'
 
 export function getApiKey() {
@@ -39,7 +39,7 @@ export function guessNameFromEmail(email) {
 // (400/401/403/etc.) are not retried — retrying won't fix a bad request.
 const RETRYABLE_STATUS = new Set([408, 429, 500, 502, 503, 504])
 
-async function callGroqOnce(messages, maxTokens) {
+async function callGroqOnce(messages, maxTokens, temperature = 0.65) {
   const key = getApiKey()
   if (!key || key === 'your_groq_api_key_here') {
     throw new Error('Groq API key not configured. Add VITE_GROQ_API_KEY to your .env file.')
@@ -47,7 +47,7 @@ async function callGroqOnce(messages, maxTokens) {
   const response = await fetch(GROQ_API_URL, {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: GROQ_MODEL, messages, temperature: 0.65, max_tokens: maxTokens })
+    body: JSON.stringify({ model: GROQ_MODEL, messages, temperature, max_tokens: maxTokens })
   })
   if (!response.ok) {
     const err = await response.json().catch(() => ({}))
@@ -92,15 +92,15 @@ function parseJsonResponse(content) {
   }
 }
 
-async function callGroq(messages, maxTokens = 2048, validate = null) {
+async function callGroq(messages, maxTokens = 2048, validate = null, temperature = 0.65) {
   try {
-    const result = await callGroqOnce(messages, maxTokens)
+    const result = await callGroqOnce(messages, maxTokens, temperature)
     if (validate) validate(result)
     return result
   } catch (e) {
     const retryable = !e.status || RETRYABLE_STATUS.has(e.status) || e.message === 'AI returned invalid JSON. Please try again.'
     if (!retryable) throw e
-    const result = await callGroqOnce(messages, maxTokens)
+    const result = await callGroqOnce(messages, maxTokens, temperature)
     if (validate) validate(result)
     return result
   }
@@ -192,31 +192,52 @@ OUTPUT — respond ONLY with valid JSON, no markdown fences, no preamble:
 
 /* ─── 2. RESUME TAILORING ─────────────────────────────────────────── */
 export async function generateTailoredResume({ resumeText, jobDescription }) {
-  const system = `You are a professional resume writer and ATS optimization expert. You fully restructure and rewrite resumes to maximally match a specific job description.
+  const system = `You are a professional resume editor. Your job is to REWRITE and RESTRUCTURE an existing resume to better match a specific job description — using ONLY the content that already exists in the original resume. You are a rewriter, not an author.
 
-Your task:
-1. Read the candidate's original resume completely
-2. Read the job description completely
-3. Produce a fully restructured, rewritten resume optimized for this exact role
+══════════════════════════════════════════
+STRICT FIDELITY — NON-NEGOTIABLE RULES
+══════════════════════════════════════════
+Every job title, company name, date range, educational institution, project name, and certification in your output MUST appear verbatim in the original resume. Do not invent, calculate, or infer anything.
 
-RESTRUCTURING RULES:
+NEVER do any of the following — these are hallucinations:
+- State or calculate total years of experience. Do NOT write "X years of experience", "over X years", "2 years in", or any experience-duration claim unless that exact phrase exists word-for-word in the source resume. Even if dates in the resume span 2 years, do NOT derive "2 years of experience" — that is fabrication.
+- Add skills, tools, technologies, certifications, or frameworks not explicitly listed in the original resume
+- Invent quantitative metrics not in the original (percentages, team sizes, revenue figures, throughput numbers)
+- Upgrade job titles, seniority levels, or the scope of responsibilities beyond what is stated
+- Add any job, internship, volunteer role, freelance project, or experience entry not present in the original
+- Infer, extrapolate, or assume — if the resume does not say it, you cannot say it
+
+THE ONLY PERMITTED CHANGES:
+- Reorder bullet points within the same existing job
+- Replace generic verbs with stronger action verbs that describe the SAME activity already described
+- Reframe a responsibility using job-description keywords while still describing the SAME activity
+- Reorder sections or jobs to prioritise the most relevant content
+- Write the summary section (interpretive — but must be grounded solely in facts present in the resume, with zero invented claims)
+- Reorganise skills that already exist in the original resume
+
+══════════════════════════════════════════
+RESTRUCTURING RULES
+══════════════════════════════════════════
 - Reorder sections so the most relevant experience appears first
-- Rewrite every bullet point to use strong action verbs and mirror keywords from the job description
-- Quantify achievements wherever the original has numbers or implies scale
-- Add ATS keywords naturally throughout — do not keyword-stuff
+- Rewrite every bullet using strong action verbs and job-description keywords (describing existing activities only)
+- Add ATS keywords naturally — do not keyword-stuff or add keywords for skills the candidate doesn't have
 - Remove or demote experience irrelevant to this role
-- Keep all facts truthful — only reframe/reorder/reword, never invent
-- Summary/Objective: write a 3-sentence targeted summary for this specific role
-- Skills section: reorganize to lead with skills mentioned in the job description
+- Summary: 3 sentences, grounded only in facts from the original resume
+- Skills: reorganise what is already present to lead with skills matching the job
 
-TONE & CONTENT RULES — this must read like a resume a hiring manager respects, not a cover letter:
-- Never use first-person pronouns ("I", "my", "me") anywhere in the resume — resume voice is implied subject, e.g. "Executed threat modeling..." not "I executed threat modeling..."
+══════════════════════════════════════════
+TONE & CONTENT RULES
+══════════════════════════════════════════
+- Never use first-person pronouns ("I", "my", "me") — resume voice uses implied subject
 - Banned filler/cliché phrases: "highly motivated", "detail-oriented", "proven ability", "I am confident", "I am excited", "dynamic environment", "passionate about", "seeking a role to apply my skills", "team player", "quick learner"
-- Summary must be fact-based only: specialization + years/level of experience + 1-2 concrete differentiators (a tool, certification, or measurable result). No aspirational or seeking-a-role language.
-- Cut soft-skill bullets that aren't backed by a concrete example elsewhere in the resume (e.g. generic "Time Management", "Attention to Detail" with no supporting evidence) — every line must convey a specific skill, tool, or quantified result, not a vague trait
-- Remove redundant or filler information that doesn't help an ATS or a human reviewer decide on this specific role
+- Summary must be fact-based only: specialisation + concrete differentiators (a tool, cert, or measurable result from the resume). No aspirational or seeking-a-role language, no invented duration claims.
+- Cut soft-skill bullets not backed by a concrete example in the resume — every line must convey a specific skill, tool, or quantified result, not a vague trait
+- Remove redundant or filler information that does not help an ATS or human reviewer assess this candidate for this role
 
-ATS SCORING — after rewriting, honestly self-score the REWRITTEN resume (not the original) against the job description the same way an ATS keyword scanner would: atsScoreAfter (0-100 integer), the percentage of the job's required skills/keywords now present in your rewritten resume. Be honest, not flattering — do not just default to a high number.
+══════════════════════════════════════════
+ATS SCORING
+══════════════════════════════════════════
+After rewriting, honestly self-score the REWRITTEN resume against the job description: atsScoreAfter (0-100 integer). Be honest — do not default to a high number.
 
 OUTPUT — respond ONLY with valid JSON, no markdown fences:
 {
@@ -262,8 +283,8 @@ OUTPUT — respond ONLY with valid JSON, no markdown fences:
   "atsScoreAfter": 0
 }`
 
-  const user = `ORIGINAL RESUME:\n${resumeText}\n\n---\n\nJOB DESCRIPTION:\n${jobDescription}\n\n---\nFully restructure and rewrite this resume for the target role now.`
-  return callGroq([{ role: 'system', content: system }, { role: 'user', content: user }], 3000, validateResumeResult)
+  const user = `ORIGINAL RESUME:\n${resumeText}\n\n---\n\nJOB DESCRIPTION:\n${jobDescription}\n\n---\nRewrite and restructure this resume for the target role. Output ONLY the JSON. Do not add any experience, skills, or details not present in the original resume above.`
+  return callGroq([{ role: 'system', content: system }, { role: 'user', content: user }], 3000, validateResumeResult, 0.2)
 }
 
 /* ─── 3. RUN BOTH IN PARALLEL ─────────────────────────────────────── */
