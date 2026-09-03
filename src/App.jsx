@@ -225,7 +225,7 @@ export default function App() {
             <div className="logo-icon"><Icons.Shield /></div>
             <div>
               <div className="logo-title">JobMailAI</div>
-              <div className="logo-sub">Resume + Email Generator · Groq gpt-oss-120b</div>
+              <div className="logo-sub">Resume + Email Generator · Groq compound-mini</div>
             </div>
           </div>
           <div className="header-right">

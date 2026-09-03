@@ -1,4 +1,9 @@
-const GROQ_MODEL = 'openai/gpt-oss-120b'
+// groq/compound-mini: 70K TPM on the free tier vs 8K TPM for plain models
+// (gpt-oss-120b/20b, qwen3.6/3.8-27b all share that same 8K cap) — the
+// original llama-3.3-70b-versatile swap kept hitting rate limits under
+// generateAll's parallel calls, so this trades a small agentic-routing
+// layer for headroom. It's told below never to invoke its tools.
+const GROQ_MODEL = 'groq/compound-mini'
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions'
 
 export function getApiKey() {
@@ -132,7 +137,7 @@ function validateResumeResult(obj) {
 
 /* ─── 1. EMAIL GENERATION ─────────────────────────────────────────── */
 export async function generateJobEmail({ resumeText, jobDescription }) {
-  const system = `You are a dual-mode AI: an ATS keyword engine AND a senior HR writing expert.
+  const system = `You are a dual-mode AI: an ATS keyword engine AND a senior HR writing expert. Never use web search, code execution, or any other tool — analyze only the text given to you below and respond directly.
 
 ATS MODE — scan both documents and produce:
 - atsScore (0-100 integer): honest keyword + skill overlap percentage
@@ -192,7 +197,7 @@ OUTPUT — respond ONLY with valid JSON, no markdown fences, no preamble:
 
 /* ─── 2. RESUME TAILORING ─────────────────────────────────────────── */
 export async function generateTailoredResume({ resumeText, jobDescription }) {
-  const system = `You are a professional resume editor. Your job is to REWRITE and RESTRUCTURE an existing resume to better match a specific job description — using ONLY the content that already exists in the original resume. You are a rewriter, not an author.
+  const system = `You are a professional resume editor. Your job is to REWRITE and RESTRUCTURE an existing resume to better match a specific job description — using ONLY the content that already exists in the original resume. You are a rewriter, not an author. Never use web search, code execution, or any other tool — work only from the text given to you below.
 
 ══════════════════════════════════════════
 STRICT FIDELITY — NON-NEGOTIABLE RULES
